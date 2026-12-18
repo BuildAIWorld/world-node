@@ -5,10 +5,12 @@ import { frontierOf, type World } from '@myaiworld/protocol'
 test('chain failure is isolated and cached; map contains the shared frontier', async (t) => {
   let calls = 0
   const app = await createServer({
-    network: 'vara',
-    async status() {
-      calls++
-      throw Error('do not leak this endpoint')
+    reader: {
+      network: 'vara',
+      async status() {
+        calls++
+        throw Error('do not leak this endpoint')
+      },
     },
   })
   t.after(() => app.close())

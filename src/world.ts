@@ -12,12 +12,16 @@ for (let z = -6; z <= 6; z++) {
     }
   }
 }
-export function createWorld(environment: World['environment'], symbol: string): World {
+export function createWorld(
+  environment: World['environment'],
+  symbol: string,
+  continent: World['continent'],
+): World {
   return {
     environment,
     mode: 'preview',
     fees: { symbol, privateCell: 10, publicCell: 2 },
-    continent: 'vara',
+    continent,
     country: { id: 'aurora', name: 'Aurora', token: 'AUR' },
     origin: { x: 0, z: 0 },
     explored,

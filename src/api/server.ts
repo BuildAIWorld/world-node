@@ -1,17 +1,25 @@
+import { registerResources } from './resources.js'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
 import { existsSync } from 'node:fs'
+import { relative } from 'node:path'
 import { activeNetwork, type GameNetwork } from './network.js'
 import { registerAuth, type AuthOptions } from './auth.js'
 import type { Presence, ChainReader } from '@myaiworld/protocol'
 
 export async function createServer(
-  options: AuthOptions & { network?: GameNetwork; reader?: ChainReader; webRoot?: string } = {},
+  options: AuthOptions & {
+    network?: GameNetwork
+    reader?: ChainReader
+    webRoot?: string
+    resourceRoot?: string
+  } = {},
 ) {
   const config = options.network ?? activeNetwork()
   const reader = options.reader ?? config.reader
   const app = Fastify()
+  registerResources(app, options.resourceRoot)
   await registerAuth(app, config.identity, options)
   await app.register(websocket, { options: { maxPayload: 1024 } })
   app.get('/api/health', () => ({ ok: true, service: 'myaiworld' }))
@@ -47,7 +55,19 @@ export async function createServer(
   })
   const root = options.webRoot
   if (root && existsSync(root)) {
-    await app.register(staticFiles, { root })
+    await app.register(staticFiles, {
+      root,
+      preCompressed: true,
+      setHeaders(reply, path) {
+        // Only Vite's fingerprinted build output survives a deployment unchanged.
+        const asset = relative(root, path)
+        const immutable = /^assets\/[^/]+-[\w-]{8}\.(js|css|svg|jpg|png|webp)(\.gz)?$/.test(asset)
+        reply.header(
+          'Cache-Control',
+          immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+        )
+      },
+    })
     // Direct links must resolve on reload, without swallowing API or asset 404s.
     app.setNotFoundHandler((request, reply) => {
       if (

@@ -6,6 +6,7 @@ const app = await createServer({
   network,
   origin: process.env.APP_ORIGIN,
   webRoot: process.env.WEB_DIST,
+  resourceRoot: process.env.OFFICIAL_RESOURCES,
   directory: fileURLToPath(
     new URL('../.local/' + network.environment + '/postgres/', import.meta.url),
   ),

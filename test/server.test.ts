@@ -96,3 +96,45 @@ test('atlas config contains no preview cells and country deep links serve the ap
     assert.equal(response.statusCode, 404)
   }
 })
+
+test('only fingerprinted bundles are immutable and gzip never changes application bytes', async (t) => {
+  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const { tmpdir } = await import('node:os')
+  const { gzipSync, gunzipSync } = await import('node:zlib')
+  const root = await mkdtemp(join(tmpdir(), 'maiw-static-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, 'assets'))
+  const name = '/assets/world-abCD_9-u.js'
+  const script = 'export const world = true\n'
+  await writeFile(join(root, name), script)
+  await writeFile(join(root, name + '.gz'), gzipSync(script))
+  await writeFile(join(root, 'index.html'), '<main></main>')
+  await writeFile(join(root, 'assets/style.css'), 'body{}')
+  const app = await createServer({ webRoot: root })
+  t.after(() => app.close())
+  const get = (url: string, encoding: string) =>
+    app.inject({ url, headers: { accept: 'text/html', 'accept-encoding': encoding } })
+  const gz = await get(name, 'br, gzip')
+  assert.equal(gz.headers['content-encoding'], 'gzip')
+  assert.match(String(gz.headers['content-type']), /javascript/)
+  assert.match(String(gz.headers.vary), /accept-encoding/i)
+  assert.match(String(gz.headers['cache-control']), /immutable/)
+  assert.equal(gunzipSync(gz.rawPayload).toString(), script)
+  for (const encoding of ['identity', 'gzip;q=0', 'br']) {
+    const res = await get(name, encoding)
+    assert.equal(res.headers['content-encoding'], undefined)
+    assert.match(String(res.headers.vary), /accept-encoding/i)
+    assert.match(String(res.headers['cache-control']), /immutable/)
+    assert.equal(res.body, script)
+  }
+  for (const url of ['/', '/vara', '/assets/style.css']) {
+    const res = await get(url, 'gzip')
+    assert.equal(res.statusCode, 200)
+    assert.equal(res.headers['cache-control'], 'no-cache')
+  }
+  assert.equal(
+    (await get('/api/resources/index.json', 'gzip')).headers['cache-control'],
+    'no-store',
+  )
+})

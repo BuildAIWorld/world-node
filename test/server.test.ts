@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createServer } from '../src/server.js'
+import { createServer } from '../src/api/server.js'
 import type { WorldConfig } from '@myaiworld/protocol'
 test('chain failure is isolated and cached without fallback to local plots', async (t) => {
   let calls = 0

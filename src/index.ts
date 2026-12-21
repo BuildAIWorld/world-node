@@ -1,6 +1,6 @@
-import { createServer } from './server.js'
+import { createServer } from './api/server.js'
 import { fileURLToPath } from 'node:url'
-import { activeNetwork } from './network.js'
+import { activeNetwork } from './api/network.js'
 const network = activeNetwork()
 const app = await createServer({
   network,

@@ -1,5 +1,5 @@
 {
-  "name": "@myaiworld/api",
+  "name": "@myaiworld/world-node",
   "private": true,
   "type": "module",
   "scripts": {

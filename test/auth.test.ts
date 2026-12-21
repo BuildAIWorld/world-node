@@ -4,8 +4,8 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loginMessage, type LoginChallenge, type PlayerSession } from '@myaiworld/protocol'
-import { createServer } from '../src/server.js'
-import { activeNetwork } from '../src/network.js'
+import { createServer } from '../src/api/server.js'
+import { activeNetwork } from '../src/api/network.js'
 
 test('a sign-in binds the wallet, site, browser and network and can only be used once', async (t) => {
   let clock = Date.now()
@@ -110,7 +110,7 @@ test('a sign-in binds the wallet, site, browser and network and can only be used
 test('existing address sessions migrate atomically and reopen without generated identity columns', async (t) => {
   const { PGlite } = await import('@electric-sql/pglite')
   const { createHash } = await import('node:crypto')
-  const { players } = await import('../src/players.js')
+  const { players } = await import('../src/api/players.js')
   const directory = await mkdtemp(join(tmpdir(), 'maiw-migrate-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
   const db = await PGlite.create(directory)

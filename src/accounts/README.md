@@ -1,5 +1,5 @@
-# 账户原件
+# Account originals
 
-隔离保存用户设计、草稿与私有数据。清理外景缓存不能删除原件。禁止自动提交到 GitHub。
+Isolate personal designs, drafts and private data by account. Evicting exterior previews must leave originals intact. Never upload originals to GitHub.
 
-[上级目录](../README.md) · [开发约定](../../AGENTS.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

@@ -1,5 +1,5 @@
-# 世界节点实现
+# World node implementation
 
-[index.ts](index.ts) 配置环境、数据库路径、监听及退出。服务接口归 [api](api/README.md)，[accounts](accounts/README.md) 负责私人原件，[public](public/README.md) 管理可展示副本。三者独立，禁止共用存储、清理策略或对外访问权限。
+[index.ts](index.ts) configures the environment, database path, listener and shutdown. The [API](api/README.md), [private originals](accounts/README.md) and [display copies](public/README.md) have separate storage, cleanup policies and access rights.
 
-[上级目录](../README.md) · [开发约定](../AGENTS.md)
+[Parent guide](../README.md) · [Contributor instructions](../AGENTS.md)

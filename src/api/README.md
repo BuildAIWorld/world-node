@@ -1,25 +1,30 @@
-# 服务实现
+# HTTP and WebSocket services
 
-server.ts 组装服务，auth.ts 与 players.ts 处理身份和玩家数据，network.ts 组织网络查询。禁止把会话数据当成最终产权依据。
+[server.ts](server.ts) assembles the service. `auth.ts` and `players.ts` handle identity and player data. `network.ts` coordinates network queries. Always verify ownership against the chain.
 
-[上级目录](../README.md) · [开发约定](../../AGENTS.md)
+## Read-only resources
 
-[resources.ts](resources.ts) 接收 createServer 的 resourceRoot。GET /api/resources/cottage.json 支持 ETag 复查，GET /api/resources/加当前清单的 SHA-256 返回不可变 JSON。并发上限 16，超限 503。未配置、缺失、非法或非当前文件返回 404。仅限受控目录，禁止链接和任意写入。与认证和私人缓存隔离。
+[resources.ts](resources.ts) takes `resourceRoot` from `createServer`. Use a controlled directory without symlinks or arbitrary writes, separate from authentication and private caches. The server admits 16 concurrent reads and returns `503` above that limit.
 
-[resourceFiles.ts](resourceFiles.ts) 负责限量读取普通文件、目录 ETag、内容摘要与格式检查。调用方只传入受信入口名或已验证清单中的描述，HTTP 参数不得直接构造文件路径。
+[resourceFiles.ts](resourceFiles.ts) bounds regular-file reads and verifies catalog ETags, digests, lengths and formats. Pass trusted entry names or descriptors from validated catalogs. Never turn HTTP input directly into filesystem paths.
 
-GET /api/resources/index.json 提供 [catalog/2](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#多变体更新) 和 ETag。缺失返回 404，已配置但目录损坏返回 503。内容路由只读取任一有效清单仍引用的文件，每次核对摘要、长度及格式。一个清单损坏不阻止另一入口独立工作。
+Use `GET /api/resources/<name>`. Catalogs support conditional requests with ETags. An unconfigured or missing catalog returns `404`. A damaged group catalog returns `503`. A broken group cannot disable another valid group.
 
-[server.ts](server.ts) 通过 @fastify/static 的 preCompressed 协商编码，发送 Vary: Accept-Encoding。assets 下匹配 Vite 八位指纹命名的脚本、样式及图像缓存一年并标记 immutable。HTML、深链接入口与无指纹文件返回 no-cache。该策略只对公开 Web 构建生效，不能把私人文件或动态清单复制进去。
+| Name | Validation |
+| --- | --- |
+| `cottage.json` | Legacy [single cottage](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md). Invalid or missing entries return `404`. |
+| `index.json` | [Multiple cottages](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#multiple-cottages) using `catalog/2`. |
+| `trees.json` | [Tree colors](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#tree-colors) for inventory trees. |
+| `tree-models.json` | [Tree models and species](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#tree-models-and-species). Colors and models cannot authorize one another. |
+| `tree-models-v2.json` | [Seasonal trees](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#seasons-and-canopy-snow) require `tree-model/2`. Older catalogs keep their own formats. |
+| `landscape.json` | [Ground and ore](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#ground-and-ore) use distinct decoders selected by entry ID. |
+| `mountains.json` | [Mountains](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#mountains-and-slope-snow) authorize `mountain/1` only, independently of ground and inventory. |
+| `water.json` | [Water styles](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#water-ice-and-snow) authorize `water/1` only. Reject the group without `default`. |
 
-GET /api/resources/trees.json 提供[库存树木配色](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#树木配色)，沿用 index.json 的 ETag 和错误语义。内容必须通过引用它的清单所对应的格式校验。错误用途引用不可阻断其他有效清单。
+For immutable JSON, substitute a SHA-256 digest for the name. Serve a file only while at least one current valid catalog references it and the bytes pass that reference’s checks on this read. Otherwise return `404`. The node neither collects plot weather nor supplies environment overrides.
 
-GET /api/resources/tree-models.json 提供[树形与品种](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#树木造型与品种)。沿用 trees.json 的条件请求和错误语义。路由按各清单对应的解码器逐项验证摘要文件，配色与树形不可相互授权。
+## Static files
 
-GET /api/resources/tree-models-v2.json 只读分发[季节树形](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#树木季节与积雪)。按 tree-model/2 校验引用，旧清单仍按各自格式校验。未配置或文件不存在返回 404，目录存在但损坏返回 503。节点不收集地块天气。
+`@fastify/static` negotiates `preCompressed` responses with `Vary: Accept-Encoding`. Scripts, styles and images under `assets/` with Vite’s eight-character fingerprint get one year of immutable caching. HTML, deep-link entry points and unversioned files use `no-cache`. Never place dynamic catalogs or private files in the public build.
 
-GET /api/resources/landscape.json 只读分发[地表与矿石](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#地表与矿石)，沿用树形清单的 ETag、404 与 503 语义。摘要请求按清单 ID 检查 ground 与 ore，未通过任何有效引用校验返回 404。节点不提供环境输入。
-
-GET /api/resources/mountains.json 独立分发[山体](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#山体与坡面积雪)。沿用 ETag、404 和 503 规则。摘要内容须符合对应清单的用途，mountain/1 不授权地表或库存数据。
-
-GET /api/resources/water.json 独立分发[水域样式](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#水域与冰雪覆盖)。仅允许按已授权摘要读取 water/1，沿用 ETag、404 和 503 规则。清单缺少 default 时拒绝服务该组。
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

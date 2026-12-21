@@ -1,5 +1,5 @@
-# 外景与共享缓存
+# Exterior previews and shared caches
 
-校验并保存可展示副本。可见外景仍可能属于私人，不能反向导出为公共投稿或代替原件备份。
+Validate display copies before storing them. Visible exteriors can still be privately owned. Never republish them as public submissions or rely on them to back up originals.
 
-[上级目录](../README.md) · [开发约定](../../AGENTS.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

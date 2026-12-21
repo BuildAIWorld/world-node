@@ -1,17 +1,31 @@
-# 世界节点
+# My AI World · World Node
 
-[工作区](https://github.com/BuildAIWorld/my-ai-world/blob/main/README.md) · [开发约定](AGENTS.md) · [源码](src/README.md) · [测试](test/README.md)
+The world node serves the game API, verifies wallet signatures through `@myaiworld/vara` and manages player sessions. The chain determines account and asset ownership. The server never holds player wallet keys.
 
-链下 Node.js 服务。服务端通过 @myaiworld/vara 访问网络和验签，账户与资产的权威状态由对应链决定。节点不持有玩家钱包密钥。
+## Local setup
 
-- [入口](src/index.ts)默认监听 127.0.0.1:3001。HOST 和 PORT 控制监听地址，APP_ORIGIN 指定登录来源。仅将 WEB_DIST 指向已构建的公开网页。
-- [API](src/api/README.md)提供 /api/health、/api/atlas、网络状态、登录和玩家会话，/ws 广播在线连接数。每个环境独立使用 `.local/<环境>/postgres/` 下的 PGlite。一次性挑战留在进程内，实例之间不共享会话。
-- [账户原件](src/accounts/README.md)与[公共缓存](src/public/README.md)由调用方提供各自的存储根。两者均未挂载为 HTTP 路由。清理缓存不能删除原件。禁止提交或公开 .local、密钥或私人原件。
+Use Node.js 24. Follow the [package build instructions](https://github.com/BuildAIWorld/my-ai-world/blob/main/scripts/README.md#rebuild-the-private-packages) with the revisions in [game.json](https://github.com/BuildAIWorld/my-ai-world/blob/main/game.json). Once both digests pass, place `myaiworld-assets-0.2.0.tgz` and `myaiworld-vara-0.2.0.tgz` in this repository’s root. The lockfile checks both archives. Keep them out of Git.
 
-按[主仓固定版本构建说明](https://github.com/BuildAIWorld/my-ai-world/blob/main/scripts/README.md#rebuild-the-private-packages)生成两个本地依赖。在独立仓根放置由主仓 game.json 核对的 myaiworld-assets-0.2.0.tgz 和 myaiworld-vara-0.2.0.tgz。使用 Node 24 执行 `npm ci && npm run check`。锁文件校验两包，禁止提交压缩包。开发用 `npm run dev`，构建用 `npm run build`。构建后用 `npm start` 启动。
+```sh
+npm ci
+npm run check
+```
 
-可选环境变量 OFFICIAL_RESOURCES 指向独立的本地官方资源目录，使用绝对路径。运行源码及 dist 均依赖已安装的 @myaiworld/assets/schemas 中的小屋、树木、地表、矿石、山体、水域和清单校验器。[生成与更新](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md) · [只读 API](src/api/README.md)
+Run `npm run dev` for development or `npm run build` for a production build. Run `npm start` after building. Check [service health](http://127.0.0.1:3001/api/health) and [the connected network](http://127.0.0.1:3001/api/networks/vara) separately.
 
-生产静态服务从同一 WEB_DIST 提供原文件和预压缩副本。仅 [Vite 带指纹的构建资源](https://github.com/BuildAIWorld/web/blob/main/README.md#生产加载与分发) 使用长期缓存。变更时需保证文件名随内容更新。
+## Configuration and storage
 
-[My AI World](https://github.com/BuildAIWorld/my-ai-world) · [License](LICENSE) · GPL-3.0-or-later WITH Classpath-exception-2.0
+| Setting | Purpose |
+| --- | --- |
+| `HOST`, `PORT` | The [server](src/index.ts) listens on `127.0.0.1:3001` by default. |
+| `APP_ORIGIN` | Expected origin for login requests. |
+| `WEB_DIST` | Public Web build only. Serve original and precompressed files together. Only [fingerprinted assets](https://github.com/BuildAIWorld/web/blob/main/README.md#production-delivery) get long cache lifetimes. |
+| `OFFICIAL_RESOURCES` | Optional absolute path to a dedicated local directory of [official packs](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md). Keep it outside the static site. |
+
+The [API](src/api/README.md) provides health, atlas, network, login and session routes. `/ws` broadcasts the connection count. Each environment uses PGlite under `.local/<environment>/postgres/`. Single-use challenges stay in memory. Instances do not share sessions.
+
+Both source and compiled servers use the installed `@myaiworld/assets/schemas` validators for catalogs, cottages, trees, ground, ore, mountains and water. Callers supply separate roots for [private originals](src/accounts/README.md) and [public caches](src/public/README.md). Neither is mounted as an HTTP route. Cache eviction must leave originals intact. Never publish `.local`, keys or private designs.
+
+[Source guide](src/README.md) · [Tests](test/README.md)
+
+[Project hub](https://github.com/BuildAIWorld/my-ai-world) · [Contributor instructions](AGENTS.md) · [License](LICENSE) · GPL-3.0-or-later WITH Classpath-exception-2.0

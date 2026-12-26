@@ -1,13 +1,13 @@
 # My AI World · World Node
 
-The world node serves the game API, verifies wallet signatures through `@myaiworld/vara` and manages player sessions. The chain determines account and asset ownership. The server never holds player wallet keys.
+The world node serves the game API, verifies wallet signatures through `@myaiworld/vara/node` and manages player sessions. The chain determines account and asset ownership. The server never holds player wallet keys.
 
 ## Local setup
 
-Use Node.js 24. Follow the [package build instructions](https://github.com/BuildAIWorld/my-ai-world/blob/main/scripts/README.md#rebuild-the-private-packages) with the revisions in [game.json](https://github.com/BuildAIWorld/my-ai-world/blob/main/game.json). Once both digests pass, place `myaiworld-assets-0.2.0.tgz` and `myaiworld-vara-0.2.0.tgz` in this repository’s root. The lockfile checks both archives. Keep them out of Git.
+Use Node.js 24.18.0 and npm 11.16.0. The node installs the same exact npm versions of Assets, Vara, Game Core and Protocol as Web. No sibling repositories or local package archives are needed.
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run check
 ```
 

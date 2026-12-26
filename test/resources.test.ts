@@ -4,8 +4,10 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync, symlinkSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { packer, sample } from '@myaiworld/assets/node'
 import { createServer } from '../src/api/server.js'
+
+const run = (...args: string[]) => execFileSync(process.execPath, args, { stdio: 'pipe' })
 
 test('official directory changes without restarting and exposes only current verified bytes', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'official-'))
@@ -15,16 +17,7 @@ test('official directory changes without restarting and exposes only current ver
     rmSync(root, { recursive: true, force: true })
   })
   const pack = (n: number) =>
-    execFileSync(
-      process.execPath,
-      [
-        'schemas/pack.mjs',
-        'system/buildings/cottage-' + n + '.json',
-        String(n),
-        root,
-      ],
-      { cwd: fileURLToPath(new URL('./', import.meta.resolve('@myaiworld/assets/package.json'))), stdio: 'pipe' },
-    )
+    run(packer('cottage'), sample('buildings', 'cottage-' + n), String(n), root)
   const url = '/api/resources/cottage.json'
   const get = (name: string) => app.inject('/api/resources/' + name)
   assert.equal((await app.inject(url)).statusCode, 404)
@@ -74,15 +67,10 @@ test('named variants publish atomically and coexist with the last legacy catalog
     await app.close()
     rmSync(root, { recursive: true, force: true })
   })
-  const run = (...args: string[]) =>
-    execFileSync(process.execPath, args, {
-      cwd: fileURLToPath(new URL('./', import.meta.resolve('@myaiworld/assets/package.json'))),
-      stdio: 'pipe',
-    })
-  const red = 'system/buildings/cottage-1.json'
-  const blue = 'system/buildings/cottage-2.json'
+  const red = sample('buildings', 'cottage-1')
+  const blue = sample('buildings', 'cottage-2')
   const publish = (revision: number, ...items: string[]) =>
-    run('schemas/pack-group.mjs', String(revision), root, ...items)
+    run(packer('group'), String(revision), root, ...items)
   const url = '/api/resources/index.json'
   const get = (name: string) => app.inject('/api/resources/' + name)
   assert.equal((await app.inject(url)).statusCode, 404)
@@ -102,7 +90,7 @@ test('named variants publish atomically and coexist with the last legacy catalog
   publish(2, 'blue=' + blue)
   assert.equal((await app.inject({ url, headers })).statusCode, 200)
   assert.equal((await get(a.sha256)).statusCode, 404)
-  run('schemas/pack.mjs', red, '1', root)
+  run(packer('cottage'), red, '1', root)
   assert.equal((await get(a.sha256)).statusCode, 200)
   writeFileSync(join(root, 'index.json'), '{}')
   assert.equal((await app.inject(url)).statusCode, 503)
@@ -118,15 +106,10 @@ test('tree packs update independently and invalid references cannot serve anothe
     await app.close()
     rmSync(root, { recursive: true, force: true })
   })
-  const run = (...args: string[]) =>
-    execFileSync(process.execPath, args, {
-      cwd: fileURLToPath(new URL('./', import.meta.resolve('@myaiworld/assets/package.json'))),
-      stdio: 'pipe',
-    })
   const publish = (color: string, n: number) =>
     run(
-      'schemas/pack-trees.mjs',
-      'system/resources/tree-' + color + '.json',
+      packer('trees'),
+      sample('resources', 'tree-' + color),
       String(n),
       root,
     )
@@ -140,7 +123,7 @@ test('tree packs update independently and invalid references cannot serve anothe
   assert.equal((await get(digest)).json().format, 'tree-palette/1')
   assert.throws(() => publish('gold', 1))
   assert.throws(() =>
-    run('schemas/pack-trees.mjs', 'system/buildings/cottage-1.json', '2', root),
+    run(packer('trees'), sample('buildings', 'cottage-1'), '2', root),
   )
   const headers = { 'if-none-match': String(first.headers.etag) }
   assert.equal((await app.inject({ url, headers })).statusCode, 304)
@@ -149,7 +132,7 @@ test('tree packs update independently and invalid references cannot serve anothe
   assert.equal(second.statusCode, 200)
   assert.equal((await get(digest)).statusCode, 404)
   const gold = second.json().entries[0]
-  run('schemas/pack-group.mjs', '1', root, 'red=system/buildings/cottage-1.json')
+  run(packer('group'), '1', root, 'red=' + sample('buildings', 'cottage-1'))
   const group = (await get('index.json')).json()
   const cottage = group.entries[0]
   writeFileSync(join(root, 'index.json'), JSON.stringify({ ...group, entries: [gold] }))
@@ -174,17 +157,12 @@ test('model directory serves only current verified shapes and cannot authorize a
     await app.close()
     rmSync(root, { recursive: true, force: true })
   })
-  const run = (...args: string[]) =>
-    execFileSync(process.execPath, args, {
-      cwd: fileURLToPath(new URL('./', import.meta.resolve('@myaiworld/assets/package.json'))),
-      stdio: 'pipe',
-    })
   const publish = (version: number, ...names: string[]) =>
     run(
-      'schemas/pack-models.mjs',
+      packer('models'),
       String(version),
       root,
-      ...names.map((id) => id + '=system/resources/' + id + '.json'),
+      ...names.map((id) => id + '=' + sample('resources', id)),
     )
   const url = '/api/resources/tree-models.json'
   const get = (id: string) => app.inject('/api/resources/' + id)
@@ -205,7 +183,7 @@ test('model directory serves only current verified shapes and cannot authorize a
   assert.equal((await get(pine.sha256)).statusCode, 404)
   writeFileSync(join(root, maple.sha256), Buffer.alloc(maple.length, 32))
   assert.equal((await get(maple.sha256)).statusCode, 404)
-  run('schemas/pack-trees.mjs', 'system/resources/tree-green.json', '1', root)
+  run(packer('trees'), sample('resources', 'tree-green'), '1', root)
   const palette = (await get('trees.json')).json().entries[0]
   unlinkSync(join(root, 'trees.json'))
   writeFileSync(
@@ -225,14 +203,11 @@ test('seasonal models are read-only and validate independently from the first ed
     rmSync(root, { recursive: true, force: true })
   })
   const pack = (...args: string[]) =>
-    execFileSync(process.execPath, ['schemas/pack-models.mjs', ...args], {
-      cwd: fileURLToPath(new URL('./', import.meta.resolve('@myaiworld/assets/package.json'))),
-      stdio: 'pipe',
-    })
+    run(packer('models'), ...args)
   const get = (id: string) => app.inject('/api/resources/' + id)
   const name = 'tree-models-v2.json'
-  const file = (id: string) => id + '=system/resources/' + id + '-seasonal.json'
-  const old = 'pine=system/resources/pine.json'
+  const file = (id: string) => id + '=' + sample('resources', id + '-seasonal')
+  const old = 'pine=' + sample('resources', 'pine')
   assert.equal((await get(name)).statusCode, 404)
   pack('1', root, old)
   const legacy = (await get('tree-models.json')).json()
@@ -277,22 +252,17 @@ test('landscape validates ground and ore roles on disk independently from tree c
     await app.close()
     rmSync(root, { recursive: true, force: true })
   })
-  const run = (...args: string[]) =>
-    execFileSync(process.execPath, args, {
-      cwd: fileURLToPath(new URL('./', import.meta.resolve('@myaiworld/assets/package.json'))),
-      stdio: 'pipe',
-    })
   const pack = (v: number, ...files: string[]) =>
-    run('schemas/pack-landscape.mjs', String(v), root, ...files)
+    run(packer('landscape'), String(v), root, ...files)
   const url = '/api/resources/landscape.json'
   const get = (name: string) => app.inject('/api/resources/' + name)
   assert.equal((await app.inject(url)).statusCode, 404)
-  const ground = 'ground=system/terrain/ground.json',
-    slate = 'slate=system/resources/slate.json'
+  const ground = 'ground=' + sample('terrain', 'ground'),
+    slate = 'slate=' + sample('resources', 'slate')
   assert.throws(() => pack(1, ground))
-  assert.throws(() => pack(1, ground, 'slate=system/terrain/ground.json'))
+  assert.throws(() => pack(1, ground, 'slate=' + sample('terrain', 'ground')))
   pack(1, ground, slate)
-  run('schemas/pack-trees.mjs', 'system/resources/tree-green.json', '1', root)
+  run(packer('trees'), sample('resources', 'tree-green'), '1', root)
   const response = await app.inject(url)
   assert.equal(response.statusCode, 200)
   assert.equal(
@@ -306,7 +276,7 @@ test('landscape validates ground and ore roles on disk independently from tree c
   assert.equal((await get(ore.sha256)).json().kind, 'ore')
   assert.equal((await get('ground.json')).statusCode, 404)
   assert.throws(() => pack(1, ground, slate))
-  pack(2, ground, 'ochre=system/resources/ochre.json')
+  pack(2, ground, 'ochre=' + sample('resources', 'ochre'))
   assert.equal((await get(ore.sha256)).statusCode, 404)
   const path = join(root, 'landscape.json')
   surface.id = 'slate'
@@ -327,26 +297,21 @@ test('mountains update independently, reject cross-purpose content and preserve 
     await app.close()
     rmSync(root, { recursive: true, force: true })
   })
-  const run = (...args: string[]) =>
-    execFileSync(process.execPath, args, {
-      cwd: fileURLToPath(new URL('./', import.meta.resolve('@myaiworld/assets/package.json'))),
-      stdio: 'pipe',
-    })
   const pack = (revision: number, ...files: string[]) =>
-    run('schemas/pack-mountains.mjs', String(revision), root, ...files)
+    run(packer('mountains'), String(revision), root, ...files)
   const url = '/api/resources/mountains.json'
   const get = (name: string) => app.inject('/api/resources/' + name)
   assert.equal((await app.inject(url)).statusCode, 404)
   run(
-    'schemas/pack-landscape.mjs',
+    packer('landscape'),
     '6',
     root,
-    'ground=system/terrain/ground.json',
-    'slate=system/resources/slate.json',
+    'ground=' + sample('terrain', 'ground'),
+    'slate=' + sample('resources', 'slate'),
   )
-  const spire = 'spire=system/terrain/spire.json',
-    mesa = 'mesa=system/terrain/mesa.json'
-  assert.throws(() => pack(1, 'rock=system/resources/slate.json'))
+  const spire = 'spire=' + sample('terrain', 'spire'),
+    mesa = 'mesa=' + sample('terrain', 'mesa')
+  assert.throws(() => pack(1, 'rock=' + sample('resources', 'slate')))
   pack(1, spire)
   const response = await app.inject(url)
   const index = response.json(),
@@ -382,18 +347,14 @@ test('water catalog requires a default and serves only compatible current styles
     rmSync(root, { recursive: true, force: true })
   })
   const pack = (revision: number, ...files: string[]) =>
-    execFileSync(
-      process.execPath,
-      ['schemas/pack-water.mjs', String(revision), root, ...files],
-      { cwd: fileURLToPath(new URL('./', import.meta.resolve('@myaiworld/assets/package.json'))), stdio: 'pipe' },
-    )
+    run(packer('water'), String(revision), root, ...files)
   const url = '/api/resources/water.json'
   const get = (name: string) => app.inject('/api/resources/' + name)
-  const base = 'default=system/terrain/default.json',
-    river = 'river=system/terrain/river.json'
+  const base = 'default=' + sample('terrain', 'default'),
+    river = 'river=' + sample('terrain', 'river')
   assert.equal((await app.inject(url)).statusCode, 404)
   assert.throws(() => pack(1, river))
-  assert.throws(() => pack(1, base, 'sea=system/terrain/spire.json'))
+  assert.throws(() => pack(1, base, 'sea=' + sample('terrain', 'spire')))
   pack(1, base, river)
   const response = await app.inject(url)
   assert.equal(response.statusCode, 200)

@@ -1,5 +1,5 @@
 // The composition point for the current continent. Game routes only consume the shared ports.
-import { varaConfig, varaIdentity, VaraReader } from '@myaiworld/vara'
+import { varaConfig, varaIdentity, VaraReader } from '@myaiworld/vara/node'
 import type { ChainReader, IdentityProvider, World } from '@myaiworld/protocol'
 
 export interface GameNetwork {

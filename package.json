@@ -13,13 +13,13 @@
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.2.0",
-    "@myaiworld/protocol": "0.2.0",
+    "@myaiworld/protocol": "0.2.1",
     "fastify": "^5.6.0",
-    "@myaiworld/vara": "file:myaiworld-vara-0.2.0.tgz",
+    "@myaiworld/vara": "1.0.1",
     "@fastify/cookie": "11.1.6",
     "@electric-sql/pglite": "0.6.3",
-    "@myaiworld/game-core": "0.2.0",
-    "@myaiworld/assets": "file:myaiworld-assets-0.2.0.tgz"
+    "@myaiworld/game-core": "0.3.1",
+    "@myaiworld/assets": "1.0.1"
   },
   "devDependencies": {
     "@types/ws": "^8.18.0",

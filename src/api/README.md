@@ -1,6 +1,6 @@
 # HTTP and WebSocket services
 
-[server.ts](server.ts) assembles the service. `auth.ts` and `players.ts` handle identity and player data. `network.ts` coordinates network queries. Always verify ownership against the chain.
+[server.ts](server.ts) assembles the service. `auth.ts` and `players.ts` handle identity and player data. `network.ts` uses `@myaiworld/vara/node` for network configuration, read-only status and signature verification. Login challenges and sessions remain in the API. Always verify ownership against the chain.
 
 ## Read-only resources
 

@@ -4,7 +4,7 @@
 
 ## SDK 依赖
 
-按照[节点 SDK 迁移边界](../docs/development/world-node/README.md#节点-sdk-迁移边界)，在 npm 正式包验证后与 Web 对齐四个直接依赖，锁定精确版本和完整性。只使用 Vara 的 /node 及素材公开入口。不要恢复本地归档、跨仓制包或浏览器钱包依赖。复测身份、网络、资源和存储隔离。
+按照[节点 SDK 迁移边界](../docs/development/world-node/README.md#节点-sdk-迁移边界)，在 npm 正式包验证后与 Web 对齐四个直接依赖，锁定精确版本和完整性。只使用 Vara 的 /node 及素材公开入口。按 [Vara 地址簿](../docs/development/blockchain/deployments.md) 选择网络。DEV 与 Web、Council 共用唯一节点，网络状态和身份验证不依赖世界绑定。不要恢复本地归档、跨仓制包或浏览器钱包依赖。复测身份、网络、资源和存储隔离。
 
 ## npm 自动发布
 

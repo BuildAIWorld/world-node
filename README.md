@@ -4,7 +4,7 @@ The world node serves the game API, verifies wallet signatures through `@myaiwor
 
 ## Local setup
 
-Use Node.js 24.18.0 and npm 11.16.0. The node installs the same exact npm versions of Assets, Vara, Game Core and Protocol as Web. No sibling repositories or local package archives are needed. The node uses the network and identity APIs of Vara 3. Exploration and purchase limits belong to the world contract and its game clients. No world selection, browser export condition or session migration is required.
+Use Node.js 24.18.0 and npm 11.16.0. The node installs the same exact npm versions of Assets, Vara, Game Core and Protocol as Web. No sibling repositories or local package archives are needed. The node uses the network and identity APIs of Vara 4.0.0. Local DEV shares the loopback RPC on port 9944 with Web and Council. Exploration and purchase limits belong to the world contract and its game clients. No world selection, browser export condition or session migration is required.
 
 ```sh
 npm ci --ignore-scripts

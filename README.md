@@ -24,7 +24,7 @@ Run `npm run dev` for development or `npm run build` for a production build. Run
 
 The [API](src/api/README.md) provides health, atlas, network, login and session routes. `/ws` broadcasts the connection count. Each environment uses PGlite under `.local/<environment>/postgres/`. Single-use challenges stay in memory. Instances do not share sessions.
 
-Both source and compiled servers use the `@myaiworld/assets/schemas` validators from the same 1.1.0 npm package as Web for catalogs, cottages, trees, ground, ore, mountains and water. Callers supply separate roots for [private originals](src/accounts/README.md) and [public caches](src/public/README.md). Neither is mounted as an HTTP route. Cache eviction must leave originals intact. Never publish `.local`, keys or private designs.
+Both source and compiled servers use the `@myaiworld/assets/schemas` validators from the same 1.1.1 npm package as Web for catalogs, cottages, trees, ground, ore, mountains and water. Callers supply separate roots for [private originals](src/accounts/README.md) and [public caches](src/public/README.md). Neither is mounted as an HTTP route. Cache eviction must leave originals intact. Never publish `.local`, keys or private designs.
 
 [Source guide](src/README.md) · [Tests](test/README.md)
 

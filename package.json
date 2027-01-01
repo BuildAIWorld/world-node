@@ -15,7 +15,7 @@
     "@fastify/websocket": "^11.2.0",
     "@myaiworld/protocol": "0.3.0",
     "fastify": "^5.6.0",
-    "@myaiworld/vara": "10.0.0",
+    "@myaiworld/vara": "11.0.0",
     "@fastify/cookie": "11.1.6",
     "@electric-sql/pglite": "0.6.3",
     "@myaiworld/game-core": "0.10.0",
